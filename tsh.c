@@ -347,6 +347,18 @@ void sigchld_handler(int sig)
 				printf("Job [%d] (%d) terminated by signal %d\n", childJid, pid, WTERMSIG(status));
 			}
 		}
+		else if (WIFSTOPPED(status)) {
+			//Get the job ID from the process ID
+			struct job_t *j = getjobpid(jobs, pid);
+			//If the job is 0, we know that the job does not exist
+			if (!j) {
+				return;
+			}
+			//Set the state of the job to stopped
+			j->state = ST;
+			//Print a message
+			printf("Job [%d] (%d) stopped by signal %d\n", j->jid, j->pid, WSTOPSIG(status));
+		}
 	}
 }
 
@@ -373,7 +385,13 @@ void sigint_handler(int sig)
  */
 void sigtstp_handler(int sig)
 {
-    return;
+	//Get the process ID of the foreground job
+	pid_t pid = fgpid(jobs);
+	//If the process ID is greater than 0, we know that the foreground job exists
+	if (pid > 0) {
+		//Kill the foreground job and print a message
+		kill(-pid, SIGTSTP);
+	}
 }
 
 /*********************
