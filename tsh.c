@@ -346,10 +346,6 @@ void sigchld_handler(int sig)
 				//Print a message if the job was successfully deleted
 				printf("Job [%d] (%d) terminated by signal %d\n", childJid, pid, WTERMSIG(status));
 			}
-			else {
-				//Print an error message if the job was not deleted
-				printf("Error deleting job\n");
-			}
 		}
 	}
 }
