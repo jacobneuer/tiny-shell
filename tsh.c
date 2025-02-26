@@ -279,6 +279,11 @@ int builtin_cmd(char **argv)
 		listjobs(jobs);
 		return 1;
 	}
+	//If the command is fg or bg, we want to execute the do_bgfg function
+	if(strcmp(command, "fg") == 0 || strcmp(command, "bg") == 0) {
+		do_bgfg(argv);
+		return 1;
+	}
     return 0;     /* not a builtin command */
 }
 
@@ -287,7 +292,51 @@ int builtin_cmd(char **argv)
  */
 void do_bgfg(char **argv)
 {
-    return;
+    struct job_t *j;
+	char *command = argv[0];
+	char *argument = argv[1];
+
+	if (argument[0] == '%') {
+		//Get the job ID from the next index in the array
+		int jid = atoi(argument + 1);
+		//Get the job from the job ID
+		j = getjobjid(jobs, jid);
+	}
+	//If the argument is not a job ID, we know that it is a process ID
+	else {
+		//Get the process ID from the argument
+		pid_t pid = atoi(argument);
+		//Get the job from the process ID
+		j = getjobpid(jobs, pid);
+	}
+	//Background logic
+	if (strcmp(command, "bg") == 0) {
+		//If the job is 0, we know that the job does not exist
+		if (!j) {
+			printf("%s: No such job\n", argument);
+			return;
+		}
+		//Set the state of the job to background
+		j->state = BG;
+		//Send a SIGCONT signal to the job
+		kill(-(j->pid), SIGCONT);
+		//Print a message
+		printf("[%d] (%d) %s", j->jid, j->pid, j->cmdline);
+	}
+	//Foreground logic
+	else if (strcmp(command, "fg") == 0) {
+		//If the job is 0, we know that the job does not exist
+		if (!j) {
+			printf("%s: No such job\n", argument);
+			return;
+		}
+		//Set the state of the job to foreground
+		j->state = FG;
+		//Send a SIGCONT signal to the job
+		kill(-(j->pid), SIGCONT);
+		//Wait for the foreground job to finish
+		waitfg(j->pid);
+	}
 }
 
 /*
