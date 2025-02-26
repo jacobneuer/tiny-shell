@@ -296,11 +296,28 @@ void do_bgfg(char **argv)
 	char *command = argv[0];
 	char *argument = argv[1];
 
+	//If the argument is null, we know that the user did not provide an argument
+	if (argument == NULL) {
+		printf("%s command requires PID or %%jobid argument\n", command);
+		return;
+	}
+
+	//If the argument is not a number, we know that the argument is invalid
+	if (!isdigit(argument[0]) && argument[0] != '%') {
+		printf("%s: argument must be a PID or %%jobid\n", command);
+		return;
+	}
+
 	if (argument[0] == '%') {
 		//Get the job ID from the next index in the array
 		int jid = atoi(argument + 1);
 		//Get the job from the job ID
 		j = getjobjid(jobs, jid);
+		//If the job is 0, we know that the job does not exist
+		if (j == NULL) {
+			printf("%%%d: No such job\n", jid);
+			return;
+		}
 	}
 	//If the argument is not a job ID, we know that it is a process ID
 	else {
@@ -308,14 +325,15 @@ void do_bgfg(char **argv)
 		pid_t pid = atoi(argument);
 		//Get the job from the process ID
 		j = getjobpid(jobs, pid);
-	}
-	//Background logic
-	if (strcmp(command, "bg") == 0) {
 		//If the job is 0, we know that the job does not exist
-		if (!j) {
-			printf("%s: No such job\n", argument);
+		if (j == NULL) {
+			printf("(%d): No such process\n", pid);
 			return;
 		}
+	}
+
+	//Background logic
+	if (strcmp(command, "bg") == 0) {
 		//Set the state of the job to background
 		j->state = BG;
 		//Send a SIGCONT signal to the job
@@ -325,11 +343,6 @@ void do_bgfg(char **argv)
 	}
 	//Foreground logic
 	else if (strcmp(command, "fg") == 0) {
-		//If the job is 0, we know that the job does not exist
-		if (!j) {
-			printf("%s: No such job\n", argument);
-			return;
-		}
 		//Set the state of the job to foreground
 		j->state = FG;
 		//Send a SIGCONT signal to the job
