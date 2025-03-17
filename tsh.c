@@ -198,11 +198,10 @@ void eval(char *cmdline)
 		//If the background variable is 1, we know that the command is running in the background
 		else {
 	  		//Print the job id and the process id of the background job
-	  		printf("[%d] (%d) %s", pid2jid(pid), pid, cmdline);
+			int jid = pid2jid(pid);
+	  		printf("[%d] (%d) %s", jid, pid, cmdline);
 		}
     }
-
-    return;
 }
 
 /*
@@ -361,7 +360,7 @@ void waitfg(pid_t pid)
 	struct job_t *j = getjobpid(jobs, pid);
 
 	//If the job is 0, we know that the job does not exist
-	if (!j) {
+	if (j == 0) {
 		return;
 	}
 
